@@ -996,3 +996,116 @@ for _, x in ipairs({-5, 5}) do
 end
 
 print("DA TAO XONG CAU GO!")
+
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+
+local player = Players.LocalPlayer
+local gui = Instance.new("ScreenGui")
+gui.Name = "SKY"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local snow, connection
+local enabled = false
+local effectsOff = false
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(240,155)
+frame.Position = UDim2.new(0.5,-120,0.5,-77)
+frame.BackgroundColor3 = Color3.fromRGB(20,38,31)
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
+Instance.new("UICorner",frame).CornerRadius = UDim.new(0,12)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,0,38)
+title.BackgroundTransparency = 1
+title.Text = "🌌 SKY"
+title.TextColor3 = Color3.fromRGB(120,255,170)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 20
+title.Parent = frame
+
+local function button(text,y,callback)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1,-20,0,42)
+    b.Position = UDim2.fromOffset(10,y)
+    b.BackgroundColor3 = Color3.fromRGB(35,85,60)
+    b.TextColor3 = Color3.new(1,1,1)
+    b.Text = text
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 14
+    b.Parent = frame
+    Instance.new("UICorner",b).CornerRadius = UDim.new(0,8)
+    b.MouseButton1Click:Connect(function()
+        callback(b)
+    end)
+end
+
+local function stopSnow()
+    enabled = false
+    if connection then connection:Disconnect() connection = nil end
+    if snow then snow:Destroy() snow = nil end
+end
+
+local function startSnow()
+    stopSnow()
+    enabled = true
+
+    snow = Instance.new("Part")
+    snow.Name = "SKY_Snow"
+    snow.Anchored = true
+    snow.CanCollide = false
+    snow.Transparency = 1
+    snow.Parent = workspace
+
+    local attachment = Instance.new("Attachment",snow)
+    local emitter = Instance.new("ParticleEmitter")
+    emitter.Texture = "rbxasset://textures/particles/snow_main.dds"
+    emitter.Rate = 180
+    emitter.Lifetime = NumberRange.new(4,7)
+    emitter.Speed = NumberRange.new(5,9)
+    emitter.SpreadAngle = Vector2.new(35,35)
+    emitter.Acceleration = Vector3.new(0,-2,0)
+    emitter.Size = NumberSequence.new(0.2)
+    emitter.Parent = attachment
+
+    connection = RunService.RenderStepped:Connect(function()
+        local camera = workspace.CurrentCamera
+        if camera and snow then
+            snow.Position = camera.CFrame.Position + Vector3.new(0,15,0)
+        end
+    end)
+end
+
+button("❄️ TUYẾT RƠI: OFF",48,function(b)
+    if enabled then
+        stopSnow()
+        b.Text = "❄️ TUYẾT RƠI: OFF"
+    else
+        startSnow()
+        b.Text = "❄️ TUYẾT RƠI: ON"
+    end
+end)
+
+button("⛔ TẮT HIỆU ỨNG",98,function(b)
+    effectsOff = not effectsOff
+    Lighting.GlobalShadows = not effectsOff
+
+    for _,obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("ParticleEmitter") or obj:IsA("Trail")
+        or obj:IsA("Beam") then
+            if obj.Parent ~= (snow and snow:FindFirstChildOfClass("Attachment")) then
+                obj.Enabled = not effectsOff
+            end
+        end
+    end
+
+    b.Text = effectsOff and "✨ BẬT HIỆU ỨNG" or "⛔ TẮT HIỆU ỨNG"
+end)
+
+gui.Destroying:Connect(stopSnow)
