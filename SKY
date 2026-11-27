@@ -899,17 +899,13 @@ local function createHeart()
 		p.Parent=heartFolder
 	end
 
-end 
+end
 
---==================================================
 -- 🔗 DÍNH ĐỒ VẬT
---==================================================
-
 local dinhEnabled = false
 local dinhButton
 
 dinhButton = button("🔗 Dính đồ vật: OFF", function()
-
 	dinhEnabled = not dinhEnabled
 
 	if dinhEnabled then
@@ -917,32 +913,7 @@ dinhButton = button("🔗 Dính đồ vật: OFF", function()
 	else
 		dinhButton.Text = "🔗 Dính đồ vật: OFF"
 	end
-
 end)
 
 button("❤️ Bật trái tim + hạt",createHeart)
 button("❌ Tắt trái tim",removeHeart)
-
---==================================================
--- 🦆 VỊT VÒNG TRÒN DƯỚI CHÂN
---==================================================
-
-		if 						0.18,
-						0.35,
-						-0.48
-					)
-
-			end
-
-		end
-
-	end)
-
-end
-
---==================================================
--- 🦆 NÚT BẬT / TẮT
---==================================================
-
-button("🦆 Bật vịt vòng tròn",createDucks)
-button("❌ Tắt vịt",removeDucks)
