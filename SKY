@@ -944,9 +944,6 @@ end
 -- 🦆 NÚT BẬT / TẮT
 --==================================================
 
-button("🦆 Bật vịt vòng tròn",createDucks)
-button("❌ Tắt vịt",removeDucks)
-
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
@@ -1078,3 +1075,6 @@ gui.Destroying:Connect(function()
     stopSnow()
     restoreGrass()
 end)
+
+button("🦆 Bật vịt vòng tròn",createDucks)
+button("❌ Tắt vịt",removeDucks)
