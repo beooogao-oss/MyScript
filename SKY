@@ -195,7 +195,7 @@ end
 --==================================================
 
 --==================================================
--- 🌤️ SKY SÁNG DỊU + SƯƠNG MÙ + BÓNG
+-- ☀️ TRỜI XANH NẮNG ĐẸP GIỐNG ẢNH
 --==================================================
 
 local function removeSkyEffects()
@@ -209,88 +209,77 @@ local function removeSkyEffects()
 	end
 end
 
-button("🌤️ Trời sáng dịu + sương mù",function()
+button("☀️ Trời xanh nắng đẹp",function()
 
 	removeSkyEffects()
 
-	Lighting.ClockTime = 13
-	Lighting.Brightness = 2
+	Lighting.ClockTime = 14
+	Lighting.Brightness = 2.5
 	Lighting.ExposureCompensation = 0
 	Lighting.GlobalShadows = true
 
-	Lighting.Ambient = Color3.fromRGB(135,145,155)
-	Lighting.OutdoorAmbient = Color3.fromRGB(160,170,180)
+	Lighting.Ambient = Color3.fromRGB(145,155,175)
+	Lighting.OutdoorAmbient = Color3.fromRGB(175,185,200)
 
 	Lighting.FogStart = 0
-	Lighting.FogEnd = 800
-	Lighting.FogColor = Color3.fromRGB(195,210,225)
+	Lighting.FogEnd = 100000
+	Lighting.FogColor = Color3.fromRGB(150,195,245)
 
 	local atmosphere = Instance.new("Atmosphere")
 	atmosphere.Name = "SKY_Atmosphere"
-	atmosphere.Density = 0.25
-	atmosphere.Offset = 0.1
-	atmosphere.Color = Color3.fromRGB(205,220,235)
-	atmosphere.Decay = Color3.fromRGB(130,150,175)
-	atmosphere.Glare = 0.1
-	atmosphere.Haze = 2
+	atmosphere.Density = 0.18
+	atmosphere.Offset = 0.15
+	atmosphere.Color = Color3.fromRGB(190,220,255)
+	atmosphere.Decay = Color3.fromRGB(110,145,190)
+	atmosphere.Glare = 0.3
+	atmosphere.Haze = 0.7
 	atmosphere.Parent = Lighting
 
 	local bloom = Instance.new("BloomEffect")
 	bloom.Name = "SKY_Bloom"
-	bloom.Intensity = 0.2
+	bloom.Intensity = 0.15
 	bloom.Size = 24
 	bloom.Threshold = 1.5
 	bloom.Parent = Lighting
 
 	local rays = Instance.new("SunRaysEffect")
 	rays.Name = "SKY_SunRays"
-	rays.Intensity = 0.08
-	rays.Spread = 0.7
+	rays.Intensity = 0.2
+	rays.Spread = 0.8
 	rays.Parent = Lighting
 
 end)
 
 button("🌄 Mặt trời mọc",function()
-
 	removeSkyEffects()
-
 	Lighting.ClockTime = 6
 	Lighting.Brightness = 2.5
+	Lighting.GlobalShadows = true
 	Lighting.Ambient = Color3.fromRGB(255,180,130)
 	Lighting.OutdoorAmbient = Color3.fromRGB(255,150,100)
-
 end)
 
 button("🌅 Hoàng hôn",function()
-
 	removeSkyEffects()
-
 	Lighting.ClockTime = 17.8
 	Lighting.Brightness = 3
+	Lighting.GlobalShadows = true
 	Lighting.Ambient = Color3.fromRGB(255,150,100)
 	Lighting.OutdoorAmbient = Color3.fromRGB(230,100,70)
-
 end)
 
 button("🌙 Tối",function()
-
 	removeSkyEffects()
-
 	Lighting.ClockTime = 0
 	Lighting.Brightness = 0.7
 	Lighting.Ambient = Color3.fromRGB(30,30,55)
 	Lighting.OutdoorAmbient = Color3.fromRGB(20,20,40)
-
 end)
 
-button("❌ Tắt sương mù",function()
-
+button("❌ Tắt hiệu ứng trời",function()
 	removeSkyEffects()
-
-	Lighting.FogStart = 0
 	Lighting.FogEnd = 100000
 	Lighting.GlobalShadows = true
-
 end)
 
 --==================================================
