@@ -194,47 +194,6 @@ end
 -- SKY
 --==================================================
 
-button("☀️ Trời xanh giống ảnh",function()
-
-	-- Xóa hiệu ứng cũ gây ám xanh
-	for _,name in ipairs({
-		"SKY_Atmosphere",
-		"SKY_Bloom",
-		"SKY_SunRays"
-	}) do
-		local obj = Lighting:FindFirstChild(name)
-		if obj then obj:Destroy() end
-	end
-
-	Lighting.ClockTime = 13
-	Lighting.Brightness = 3
-	Lighting.ExposureCompensation = 0.15
-	Lighting.GlobalShadows = true
-
-	-- Màu sáng tự nhiên
-	Lighting.Ambient = Color3.fromRGB(145,145,145)
-	Lighting.OutdoorAmbient = Color3.fromRGB(180,180,180)
-
-	Lighting.FogStart = 0
-	Lighting.FogEnd = 100000
-
-	-- Tia nắng nhẹ
-	local rays = Instance.new("SunRaysEffect")
-	rays.Name = "SKY_SunRays"
-	rays.Intensity = 0.08
-	rays.Spread = 0.8
-	rays.Parent = Lighting
-
-	-- Ánh sáng mềm, không chói
-	local bloom = Instance.new("BloomEffect")
-	bloom.Name = "SKY_Bloom"
-	bloom.Intensity = 0.08
-	bloom.Size = 20
-	bloom.Threshold = 2
-	bloom.Parent = Lighting
-
-end)
-
 button("🌄 Mặt trời mọc",function()
 	removeSkyEffects()
 	Lighting.ClockTime = 6
@@ -954,3 +913,53 @@ end)
 
 button("❤️ Bật trái tim + hạt",createHeart)
 button("❌ Tắt trái tim",removeHeart)
+button("❌ XÓA TOÀN BỘ HIỆU ỨNG SKY",function()
+
+	-- Xóa hiệu ứng trong Workspace
+	for _,name in ipairs({
+		"SKY_Water",
+		"SKY_Rainbow",
+		"SKY_Galaxy",
+		"SKY_Heart",
+		"SKY_Fireflies"
+	}) do
+		local obj = workspace:FindFirstChild(name)
+		if obj then
+			obj:Destroy()
+		end
+	end
+
+	-- Xóa các hiệu ứng ánh sáng
+	for _,name in ipairs({
+		"SKY_Atmosphere",
+		"SKY_Bloom",
+		"SKY_SunRays"
+	}) do
+		local obj = Lighting:FindFirstChild(name)
+		if obj then
+			obj:Destroy()
+		end
+	end
+
+	-- Tắt biển
+	if waterRegion then
+		Terrain:FillRegion(
+			waterRegion,
+			4,
+			Enum.Material.Air
+		)
+		waterRegion = nil
+	end
+
+	waterActive = false
+	fireflyRunning = false
+	galaxyRunning = false
+
+	-- Trả ánh sáng về mặc định cơ bản
+	Lighting.ClockTime = 14
+	Lighting.Brightness = 2
+	Lighting.ExposureCompensation = 0
+	Lighting.FogStart = 0
+	Lighting.FogEnd = 100000
+
+end)
