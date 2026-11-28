@@ -194,36 +194,40 @@ end
 -- SKY
 --==================================================
 
+button("☀️ Sáng",function()
+
+	Lighting.ClockTime = 12
+	Lighting.Brightness = 3
+	Lighting.Ambient = Color3.fromRGB(180,180,180)
+	Lighting.OutdoorAmbient = Color3.fromRGB(180,180,180)
+
+end)
+
 button("🌄 Mặt trời mọc",function()
-	removeSkyEffects()
+
 	Lighting.ClockTime = 6
 	Lighting.Brightness = 2.5
-	Lighting.GlobalShadows = true
 	Lighting.Ambient = Color3.fromRGB(255,180,130)
 	Lighting.OutdoorAmbient = Color3.fromRGB(255,150,100)
+
 end)
 
 button("🌅 Hoàng hôn",function()
-	removeSkyEffects()
+
 	Lighting.ClockTime = 17.8
 	Lighting.Brightness = 3
-	Lighting.GlobalShadows = true
 	Lighting.Ambient = Color3.fromRGB(255,150,100)
 	Lighting.OutdoorAmbient = Color3.fromRGB(230,100,70)
+
 end)
 
 button("🌙 Tối",function()
-	removeSkyEffects()
+
 	Lighting.ClockTime = 0
 	Lighting.Brightness = 0.7
 	Lighting.Ambient = Color3.fromRGB(30,30,55)
 	Lighting.OutdoorAmbient = Color3.fromRGB(20,20,40)
-end)
 
-button("❌ Tắt hiệu ứng trời",function()
-	removeSkyEffects()
-	Lighting.FogEnd = 100000
-	Lighting.GlobalShadows = true
 end)
 
 --==================================================
@@ -913,6 +917,7 @@ end)
 
 button("❤️ Bật trái tim + hạt",createHeart)
 button("❌ Tắt trái tim",removeHeart)
+
 button("❌ XÓA TOÀN BỘ HIỆU ỨNG SKY",function()
 
 	-- Xóa hiệu ứng trong Workspace
