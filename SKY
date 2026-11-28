@@ -194,12 +194,10 @@ end
 -- SKY
 --==================================================
 
---==================================================
--- ☀️ TRỜI XANH NẮNG ĐẸP GIỐNG ẢNH
---==================================================
+button("☀️ Trời xanh giống ảnh",function()
 
-local function removeSkyEffects()
-	for _, name in ipairs({
+	-- Xóa hiệu ứng cũ gây ám xanh
+	for _,name in ipairs({
 		"SKY_Atmosphere",
 		"SKY_Bloom",
 		"SKY_SunRays"
@@ -207,46 +205,33 @@ local function removeSkyEffects()
 		local obj = Lighting:FindFirstChild(name)
 		if obj then obj:Destroy() end
 	end
-end
 
-button("☀️ Trời xanh nắng đẹp",function()
-
-	removeSkyEffects()
-
-	Lighting.ClockTime = 14
-	Lighting.Brightness = 2.5
-	Lighting.ExposureCompensation = 0
+	Lighting.ClockTime = 13
+	Lighting.Brightness = 3
+	Lighting.ExposureCompensation = 0.15
 	Lighting.GlobalShadows = true
 
-	Lighting.Ambient = Color3.fromRGB(145,155,175)
-	Lighting.OutdoorAmbient = Color3.fromRGB(175,185,200)
+	-- Màu sáng tự nhiên
+	Lighting.Ambient = Color3.fromRGB(145,145,145)
+	Lighting.OutdoorAmbient = Color3.fromRGB(180,180,180)
 
 	Lighting.FogStart = 0
 	Lighting.FogEnd = 100000
-	Lighting.FogColor = Color3.fromRGB(150,195,245)
 
-	local atmosphere = Instance.new("Atmosphere")
-	atmosphere.Name = "SKY_Atmosphere"
-	atmosphere.Density = 0.18
-	atmosphere.Offset = 0.15
-	atmosphere.Color = Color3.fromRGB(190,220,255)
-	atmosphere.Decay = Color3.fromRGB(110,145,190)
-	atmosphere.Glare = 0.3
-	atmosphere.Haze = 0.7
-	atmosphere.Parent = Lighting
-
-	local bloom = Instance.new("BloomEffect")
-	bloom.Name = "SKY_Bloom"
-	bloom.Intensity = 0.15
-	bloom.Size = 24
-	bloom.Threshold = 1.5
-	bloom.Parent = Lighting
-
+	-- Tia nắng nhẹ
 	local rays = Instance.new("SunRaysEffect")
 	rays.Name = "SKY_SunRays"
-	rays.Intensity = 0.2
+	rays.Intensity = 0.08
 	rays.Spread = 0.8
 	rays.Parent = Lighting
+
+	-- Ánh sáng mềm, không chói
+	local bloom = Instance.new("BloomEffect")
+	bloom.Name = "SKY_Bloom"
+	bloom.Intensity = 0.08
+	bloom.Size = 20
+	bloom.Threshold = 2
+	bloom.Parent = Lighting
 
 end)
 
