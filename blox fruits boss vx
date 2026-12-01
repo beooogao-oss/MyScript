@@ -1,0 +1,130 @@
+-- VX CHEST HUB | DELTA MOBILE
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local TS = game:GetService("TeleportService")
+local CoreGui = game:GetService("CoreGui")
+
+local player = Players.LocalPlayer
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "VX_CHEST_HUB"
+gui.ResetOnSpawn = false
+gui.Parent = CoreGui
+
+local main = Instance.new("Frame")
+main.Size = UDim2.fromOffset(330, 360)
+main.Position = UDim2.new(0.5,-165,0.5,-180)
+main.BackgroundColor3 = Color3.fromRGB(8,20,25)
+main.Parent = gui
+
+Instance.new("UICorner",main).CornerRadius = UDim.new(0,14)
+
+local stroke = Instance.new("UIStroke",main)
+stroke.Color = Color3.fromRGB(0,255,170)
+stroke.Thickness = 2
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,0,50)
+title.BackgroundColor3 = Color3.fromRGB(0,100,75)
+title.Text = "VX | CHEST COLLECTOR"
+title.TextColor3 = Color3.new(1,1,1)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 18
+title.Parent = main
+
+local function makeButton(name,y)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(0.88,0,0,48)
+    b.Position = UDim2.new(0.06,0,0,y)
+    b.BackgroundColor3 = Color3.fromRGB(15,65,60)
+    b.TextColor3 = Color3.new(1,1,1)
+    b.Text = name
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 15
+    b.Parent = main
+    Instance.new("UICorner",b).CornerRadius = UDim.new(0,9)
+    return b
+end
+
+local scan = false
+local move = false
+local collect = false
+
+local scanBtn = makeButton("QUÉT RƯƠNG: OFF",65)
+local moveBtn = makeButton("DI CHUYỂN: OFF",125)
+local collectBtn = makeButton("NHẶT RƯƠNG: OFF",185)
+local serverBtn = makeButton("ĐỔI SERVER",245)
+local hideBtn = makeButton("ẨN MENU",305)
+
+local function toggle(btn,label,value)
+    value = not value
+    btn.Text = label .. (value and ": ON" or ": OFF")
+    return value
+end
+
+scanBtn.MouseButton1Click:Connect(function()
+    scan = toggle(scanBtn,"QUÉT RƯƠNG",scan)
+end)
+
+moveBtn.MouseButton1Click:Connect(function()
+    move = toggle(moveBtn,"DI CHUYỂN",move)
+end)
+
+collectBtn.MouseButton1Click:Connect(function()
+    collect = toggle(collectBtn,"NHẶT RƯƠNG",collect)
+end)
+
+serverBtn.MouseButton1Click:Connect(function()
+    TS:Teleport(game.PlaceId,player)
+end)
+
+local open = Instance.new("TextButton")
+open.Size = UDim2.fromOffset(55,55)
+open.Position = UDim2.new(0,15,0.5,0)
+open.Text = "VX"
+open.TextSize = 20
+open.Font = Enum.Font.GothamBold
+open.TextColor3 = Color3.new(1,1,1)
+open.BackgroundColor3 = Color3.fromRGB(0,150,100)
+open.Parent = gui
+Instance.new("UICorner",open).CornerRadius = UDim.new(1,0)
+
+hideBtn.MouseButton1Click:Connect(function()
+    main.Visible = false
+end)
+
+open.MouseButton1Click:Connect(function()
+    main.Visible = true
+end)
+
+-- KÉO MENU
+local dragging = false
+local dragStart, startPos
+
+title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch
+    or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = main.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.Touch
+    or input.UserInputType == Enum.UserInputType.MouseMovement) then
+        local delta = input.Position - dragStart
+        main.Position = UDim2.new(
+            startPos.X.Scale,startPos.X.Offset+delta.X,
+            startPos.Y.Scale,startPos.Y.Offset+delta.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch
+    or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
