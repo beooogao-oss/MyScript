@@ -1,0 +1,1767 @@
+-- ===== compat shims (added by fix) =====
+-- The whole main script is nested behind capability checks such as
+-- `if queue_on_teleport then`, `if cloneref then`, `if clonefunction then`.
+-- If the executor does not expose one of them the entire script silently does
+-- nothing. Provide no-op / identity fallbacks so those guards always pass.
+queue_on_teleport = queue_on_teleport or function() end
+cloneref = cloneref or function(o) return o end
+clonefunction = clonefunction or function(f) return f end
+-- =======================================
+if true then
+	local n13 = 0
+
+	getgenv()._NOTIFICATION_CENTER = {
+		enabled = true,
+		SendNotif = function(arg, arg2, arg3, arg4, arg5, soundId, volume, arg6)
+			if not arg.enabled then
+				return false
+			end
+			n13 += 1
+			local str2 = "NC_" .. n13
+
+			if soundId then
+				pcall(function()
+					local sound = Instance.new("Sound")
+					sound.SoundId = soundId
+					sound.Volume = volume or 1.5
+					sound.RollOffMaxDistance = 0
+					sound.Parent = workspace
+					sound:Play()
+					local Debris = game:GetService("Debris")
+					local addItem = Debris.AddItem
+					local v26 = arg6
+					local n14
+
+					if arg6 then
+						n14 = v26
+					else
+						n14 = 2
+					end
+
+					addItem(Debris, sound, n14)
+				end)
+			end
+
+			if Library and Library.Notify then
+				pcall(function()
+					_G._suppressNextNotifSound = true
+
+					Library:Notify({
+						Title = arg2 or "Notification",
+						Description = arg3 or "No description",
+						BigIcon = arg4 or "rbxassetid://136256756383193",
+						Time = arg5 or 2.5,
+					})
+
+					_G._suppressNextNotifSound = true
+				end)
+			end
+
+			return str2
+		end,
+	}
+
+	if getgenv()._SCRIPT_LOADED then
+		getgenv()._NOTIFICATION_CENTER:SendNotif("SAVITAR", "Already loaded! Unload the current script to run it again.", "rbxassetid://136256756383193", 3, "rbxassetid://97643101798871", 0.8, 1)
+		return
+	end
+	getgenv()._SCRIPT_LOADED = true
+
+	local defaultColors = {
+		MainColor = "262729",
+		FontFace = "Gotham",
+		AccentColor = "ffffff",
+		OutlineColor = "373a3d",
+		BackgroundColor = "19191c",
+		FontColor = "ffffff",
+	}
+
+	getgenv()._DEFAULT_COLORS = defaultColors
+	if game.PlaceId ~= 6961824067 then
+		game:GetService("Players").LocalPlayer:Kick("FTAP SCRIPT")
+		return
+	end
+
+	task.spawn(function()
+		pcall(function()
+			loadstring(game:HttpGet("https://raw.githubusercontent.com/7Savitar/Obsidian/refs/heads/main/infyield.txt"))()
+		end)
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(60)
+
+			pcall(function()
+				collectgarbage("step", 200)
+			end)
+		end
+	end)
+
+	local v26 = queue_on_teleport
+
+	if v26 then
+		_qot = v26
+		local RunService = game:GetService("RunService")
+		local localPlayer = game:GetService("Players").LocalPlayer
+
+		local desync = {
+			enabled = false,
+			loc = CFrame.new(),
+			isOffsetted = false,
+			_requestActive = false,
+			_targetCFFunc = nil,
+			_requestTimeout = 5,
+			_requestStartTime = 0,
+			_spinConn = nil,
+			serverCF = nil,
+		}
+
+		_DS_startSpin = function()
+			if desync._spinConn then
+				return
+			end
+
+			desync._spinConn = RunService.Heartbeat:Connect(function()
+				local character = localPlayer.Character
+				character = character and character:FindFirstChild("HumanoidRootPart")
+
+				if character and desync.enabled then
+					character.AssemblyAngularVelocity = Vector3.new(0, 0.01, 0)
+				end
+			end)
+		end
+
+		_DS_stopSpin = function()
+			task.delay(5, function()
+				if desync._spinConn and not desync.enabled then
+					desync._spinConn:Disconnect()
+					desync._spinConn = nil
+				end
+			end)
+		end
+
+		desync.GetServerCFrame = function(arg)
+			local character = localPlayer.Character
+
+			if character then
+				character = character:FindFirstChild("saviHRP") or character:FindFirstChild("HumanoidRootPart")
+			end
+
+			if not character then
+				return nil
+			end
+
+			if arg.enabled then
+				if arg._requestActive and arg._targetCFFunc then
+					local ok, result = pcall(arg._targetCFFunc)
+					if ok and typeof(result) == "CFrame" then
+						return result
+					end
+				end
+
+				if arg.serverCF and typeof(arg.serverCF) == "CFrame" then
+					return arg.serverCF
+				end
+			end
+
+			return character.CFrame
+		end
+
+		desync.RequestDesync = function(arg, targetCFFunc, requestTimeout)
+			if arg._requestActive then
+				return false
+			end
+			arg._requestActive = true
+			arg._targetCFFunc = targetCFFunc
+			arg._requestTimeout = requestTimeout or 5
+			arg._requestStartTime = tick()
+
+			if not arg.enabled then
+				arg.enabled = true
+				_DS_startSpin()
+				local character = localPlayer.Character
+				character = character and character:FindFirstChild("HumanoidRootPart")
+
+				if character then
+					arg.loc = character.CFrame
+					arg.isOffsetted = false
+				end
+			end
+
+			return true
+		end
+
+		desync.CancelRequest = function(arg)
+			if not arg._requestActive then
+				return
+			end
+			arg._requestActive = false
+			arg._targetCFFunc = nil
+			arg.serverCF = nil
+			local character = localPlayer.Character
+			character = character and character:FindFirstChild("HumanoidRootPart")
+
+			if character and arg.isOffsetted then
+				character.CFrame = arg.loc
+			end
+
+			arg.isOffsetted = false
+			arg.enabled = false
+			_DS_stopSpin()
+		end
+
+		desync.IsAvailable = function(arg)
+			return not arg._requestActive
+		end
+
+		RunService.Stepped:Connect(function()
+			if desync.enabled and desync.isOffsetted and localPlayer.Character then
+				local humanoidRootPart = localPlayer.Character:FindFirstChild("HumanoidRootPart")
+
+				if humanoidRootPart and desync.loc then
+					humanoidRootPart.CFrame = desync.loc
+					desync.isOffsetted = false
+				end
+			end
+		end)
+
+		RunService:BindToRenderStep("_GlobalDesyncCamFix", 0, function()
+			if desync.enabled and desync.isOffsetted and localPlayer.Character then
+				local humanoidRootPart = localPlayer.Character:FindFirstChild("HumanoidRootPart")
+
+				if humanoidRootPart and desync.loc then
+					humanoidRootPart.CFrame = desync.loc
+					desync.isOffsetted = false
+				end
+			end
+		end)
+
+		RunService.Heartbeat:Connect(function()
+			if not desync.enabled or not localPlayer.Character then
+				return
+			end
+			local humanoidRootPart = localPlayer.Character:FindFirstChild("HumanoidRootPart")
+			if not humanoidRootPart then
+				return
+			end
+			desync.loc = humanoidRootPart.CFrame
+
+			if desync._requestActive and desync._requestStartTime then
+				local requestStartTime = desync._requestStartTime
+				if desync._requestTimeout <= tick() - requestStartTime then
+					desync:CancelRequest()
+					return
+				end
+			end
+
+			if desync._requestActive and desync._targetCFFunc then
+				local ok, cFrame = pcall(desync._targetCFFunc)
+
+				if ok and cFrame then
+					humanoidRootPart.CFrame = cFrame
+					desync.serverCF = cFrame
+					desync.isOffsetted = true
+				end
+			end
+		end)
+
+		localPlayer.CharacterAdded:Connect(function(character)
+			task.wait(0.1)
+			desync.loc = character:WaitForChild("HumanoidRootPart").CFrame
+			desync.isOffsetted = false
+			desync.serverCF = nil
+
+			if desync._requestActive then
+				desync._requestActive = false
+				desync._targetCFFunc = nil
+				desync.enabled = false
+				_DS_stopSpin()
+			end
+		end)
+
+		getgenv()._DESYNC = desync
+
+		task.spawn(function()
+			pcall(function()
+				local grabEvents = game:GetService("ReplicatedStorage"):WaitForChild("GrabEvents", 15)
+				local endGrabEarly = grabEvents:FindFirstChild("EndGrabEarly")
+
+				if endGrabEarly then
+					endGrabEarly:Destroy()
+				end
+
+				local remoteEvent = Instance.new("RemoteEvent")
+				remoteEvent.Name = "EndGrabEarly"
+				remoteEvent.Parent = grabEvents
+
+				remoteEvent.OnClientEvent:Connect(function()
+				end)
+			end)
+		end)
+
+		task.spawn(function()
+			pcall(function()
+				deleteExploitTests = function()
+					local flag10 = true
+
+					for _, v27 in ipairs({
+						{
+							service = "Players",
+							getter = function()
+								return game:GetService("Players").LocalPlayer.PlayerScripts
+							end,
+							name = "LocalPlayer.PlayerScripts",
+						},
+						{
+							service = "StarterPlayer",
+							getter = function()
+								return game:GetService("StarterPlayer").StarterPlayerScripts
+							end,
+							name = "StarterPlayer.StarterPlayerScripts",
+						},
+					}) do
+						pcall(function()
+							local v28 = v27.getter()
+
+							if v28 then
+								local exploitTestFireAllRemotes = v28:FindFirstChild("[ExploitTest]FireAllRemotes")
+
+								if exploitTestFireAllRemotes then
+									exploitTestFireAllRemotes:Destroy()
+									task.wait(0.1)
+
+									if v28:FindFirstChild("[ExploitTest]FireAllRemotes") then
+										flag10 = false
+									end
+								end
+							end
+						end)
+					end
+
+					return flag10
+				end
+
+				local v27 = deleteExploitTests()
+				local n14 = 0
+
+				while not v27 and n14 < 10 do
+					task.wait(0.5)
+					v27 = deleteExploitTests()
+					n14 += 1
+				end
+			end)
+		end)
+
+		local lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/deividcomsono/Obsidian/main/Library.lua"))()
+		lib.CornerRadius = 10
+		lib.Scheme.BackgroundColor = Color3.fromHex(defaultColors.BackgroundColor)
+		lib.Scheme.MainColor = Color3.fromHex(defaultColors.MainColor)
+		lib.Scheme.AccentColor = Color3.fromHex(defaultColors.AccentColor)
+		lib.Scheme.OutlineColor = Color3.fromHex(defaultColors.OutlineColor)
+		lib.Scheme.FontColor = Color3.fromHex(defaultColors.FontColor)
+
+		_applyCornerRadius = function(arg)
+			local cornerRadius = tonumber(arg) or 10
+			lib.CornerRadius = cornerRadius
+			local screenGui = lib.ScreenGui
+
+			if screenGui then
+				for _, descendant in pairs(screenGui:GetDescendants()) do
+					if descendant:IsA("UICorner") then
+						if descendant.CornerRadius.Scale == 0 then
+							descendant.CornerRadius = UDim.new(0, cornerRadius)
+						end
+					end
+				end
+			end
+
+			if _wmCorner then
+				_wmCorner.CornerRadius = UDim.new(0, cornerRadius)
+			end
+		end
+
+		local getCustomIcon = lib.GetCustomIcon
+
+		lib.GetCustomIcon = function(arg, arg2)
+			if type(arg2) == "number" or tonumber(arg2) then
+				return {
+					Url = string.format("rbxthumb://type=Asset&id=%.0f&w=150&h=150", tonumber(arg2)),
+					ImageRectOffset = Vector2.zero,
+					ImageRectSize = Vector2.zero,
+					Custom = nil,
+				}
+			end
+
+			return getCustomIcon(arg, arg2)
+		end
+
+		local TweenService = game:GetService("TweenService")
+
+		local tbl5 = {
+			Home = 1,
+			Player = 2,
+			Defence = 3,
+			Miscellaneous = 4,
+			Combat = 4,
+			Target = 5,
+			Blobman = 6,
+			Pose = 7,
+			Aim = 8,
+			AimActivity = 8,
+			Keybinds = 9,
+			ESP = 10,
+			NewESP = 10,
+			Visual = 11,
+			ShaderMap = 11,
+			AimTrainer = 12,
+			Whitelist = 13,
+			Settings = 14,
+		}
+
+		local n14 = 1
+		local sound = Instance.new("Sound")
+		sound.Name = "SavitarTabWhoosh"
+		sound.SoundId = "rbxassetid://138158731526545"
+		sound.Volume = 0.12
+		sound.PlaybackSpeed = 1.35
+		sound.RollOffMaxDistance = 0
+		local SoundService = game:GetService("SoundService")
+
+		if SoundService then
+			sound.Parent = SoundService
+			_G._initialTabLoaded = false
+
+			task.delay(0.8, function()
+				_G._initialTabLoaded = true
+			end)
+
+			local function isAdditionalFeatureEnabled(arg)
+				local additionalFeaturesDropdown = lib and lib.Options and lib.Options.AdditionalFeaturesDropdown
+				if not additionalFeaturesDropdown then
+					return true
+				end
+
+				if type(additionalFeaturesDropdown.Value) == "table" then
+					return additionalFeaturesDropdown.Value[arg] == true
+				end
+
+				if type(additionalFeaturesDropdown.Value) == "string" then
+					return additionalFeaturesDropdown.Value == arg
+				end
+				return false
+			end
+
+			_G._isAdditionalFeatureEnabled = isAdditionalFeatureEnabled
+			local n15 = 0
+
+			_G._playTabWhoosh = function()
+				if not _G._initialTabLoaded then
+					return
+				end
+
+				if not isAdditionalFeatureEnabled("Tab Swap Sound") then
+					return
+				end
+
+				if tick() - n15 < 0.1 then
+					return
+				end
+				n15 = tick()
+
+				pcall(function()
+					sound.TimePosition = 0
+					sound:Play()
+				end)
+			end
+
+			local function fn14(arg)
+				if not arg then
+					return nil
+				end
+				local iconCache = arg._iconCache
+				if iconCache and iconCache.Parent then
+					return iconCache
+				end
+				local button = arg.Button
+				if not button then
+					return nil
+				end
+				local imageLabel = button:FindFirstChildWhichIsA("ImageLabel", true)
+
+				if imageLabel then
+					arg._iconCache = imageLabel
+				end
+
+				return imageLabel
+			end
+
+			local function fn15(arg, arg2)
+				if not isAdditionalFeatureEnabled("Tab Icon Bounce") then
+					return
+				end
+				local v27 = fn14(arg)
+				if not v27 then
+					return
+				end
+
+				if arg._iconBounceTween then
+					arg._iconBounceTween:Cancel()
+					arg._iconBounceTween = nil
+				end
+
+				local savitarIconScale = v27:FindFirstChild("__SavitarIconScale__")
+
+				if not savitarIconScale then
+					savitarIconScale = Instance.new("UIScale")
+					savitarIconScale.Name = "__SavitarIconScale__"
+					savitarIconScale.Scale = 1
+					savitarIconScale.Parent = v27
+				end
+
+				if arg2 then
+					savitarIconScale.Scale = 1.18
+					local tween = TweenService:Create(savitarIconScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+					arg._iconBounceTween = tween
+					tween:Play()
+				else
+					savitarIconScale.Scale = 0.72
+					local tween = TweenService:Create(savitarIconScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+					arg._iconBounceTween = tween
+					tween:Play()
+				end
+			end
+
+			local tbl6 = {}
+
+			local function fn16(arg)
+				local v27 = tbl6[arg]
+				if v27 and v27.Button and v27.Button.Parent then
+					return v27
+				end
+
+				if lib and lib.Tabs then
+					for k, tab in pairs(lib.Tabs) do
+						local v28 = tbl5[tostring(k):gsub("<[^>]->", "")] or tbl5[k]
+
+						if v28 and typeof(tab) == "table" and tab.Button then
+							tbl6[v28] = tab
+						end
+					end
+				end
+
+				return tbl6[arg]
+			end
+
+			local tbl7 = {}
+			local tbl8 = {}
+
+			local function fn17()
+				for _, v27 in ipairs(tbl7) do
+					pcall(task.cancel, v27)
+				end
+
+				table.clear(tbl7)
+
+				for _, v27 in ipairs(tbl8) do
+					if v27.tweens then
+						for _, tween in ipairs(v27.tweens) do
+							pcall(function()
+								tween:Cancel()
+							end)
+						end
+					end
+
+					if v27.conns then
+						for _, conn in ipairs(v27.conns) do
+							pcall(function()
+								conn:Disconnect()
+							end)
+						end
+					end
+
+					if v27.icon and v27.icon.Parent then
+						pcall(function()
+							v27.icon.Rotation = 0
+						end)
+					end
+
+					if v27.scale and v27.scale.Parent then
+						pcall(function()
+							v27.scale.Scale = 1
+						end)
+					end
+				end
+
+				table.clear(tbl8)
+			end
+
+			local function fn18(arg)
+				if not arg then
+					return
+				end
+				local v27 = fn14(arg)
+				if not v27 or not v27.Parent then
+					return
+				end
+				local savitarScale = arg._savitarScale
+
+				if not (savitarScale and savitarScale.Parent == v27) then
+					savitarScale = v27:FindFirstChild("__SavitarIconScale__")
+
+					if not savitarScale then
+						savitarScale = Instance.new("UIScale")
+						savitarScale.Name = "__SavitarIconScale__"
+						savitarScale.Scale = 1
+						savitarScale.Parent = v27
+					end
+
+					arg._savitarScale = savitarScale
+				end
+
+				local tbl9 = { icon = v27, scale = savitarScale, tweens = {}, conns = {} }
+				table.insert(tbl8, tbl9)
+				local n16 = math.random(1, 4)
+				local n17 = math.random() > 0.5 and 1 or -1
+
+				if n16 == 1 then
+					local n18 = n17 * (3.6 + math.random() * 2.6)
+					local n19 = 1.07 + math.random() * 0.05
+					local n20 = 0.22 + math.random() * 0.05
+					local tweenInfo = TweenInfo.new(0.045, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+					local tweenInfo2 = TweenInfo.new(n20, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+					local tween = TweenService:Create(v27, tweenInfo, { Rotation = n18 })
+					local tween2 = TweenService:Create(savitarScale, tweenInfo, { Scale = n19 })
+					table.insert(tbl9.tweens, tween)
+					table.insert(tbl9.tweens, tween2)
+					local connection = nil
+
+					connection = tween.Completed:Connect(function()
+						if connection then
+							connection:Disconnect()
+						end
+
+						if not (v27.Parent and savitarScale.Parent) then
+							return
+						end
+						local tween3 = TweenService:Create(v27, tweenInfo2, { Rotation = 0 })
+						local tween4 = TweenService:Create(savitarScale, tweenInfo2, { Scale = 1 })
+						table.insert(tbl9.tweens, tween3)
+						table.insert(tbl9.tweens, tween4)
+						tween3:Play()
+						tween4:Play()
+					end)
+
+					table.insert(tbl9.conns, connection)
+					tween:Play()
+					tween2:Play()
+				elseif n16 == 2 then
+					local n18 = n17 * (3.4 + math.random() * 2)
+					local n19 = -n18 * (0.55 + math.random() * 0.25)
+					local n20 = 1.08 + math.random() * 0.04
+					local tweenInfo = TweenInfo.new(0.04, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+					local tweenInfo2 = TweenInfo.new(0.065, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+					local tweenInfo3 = TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+					local tween = TweenService:Create(v27, tweenInfo, { Rotation = n18 })
+					local tween2 = TweenService:Create(savitarScale, tweenInfo, { Scale = n20 })
+					table.insert(tbl9.tweens, tween)
+					table.insert(tbl9.tweens, tween2)
+					local connection = nil
+
+					connection = tween.Completed:Connect(function()
+						if connection then
+							connection:Disconnect()
+						end
+
+						if not (v27.Parent and savitarScale.Parent) then
+							return
+						end
+						local tween3 = TweenService:Create(v27, tweenInfo2, { Rotation = n19 })
+						table.insert(tbl9.tweens, tween3)
+						local connection2 = nil
+
+						connection2 = tween3.Completed:Connect(function()
+							if connection2 then
+								connection2:Disconnect()
+							end
+
+							if not (v27.Parent and savitarScale.Parent) then
+								return
+							end
+							local tween4 = TweenService:Create(v27, tweenInfo3, { Rotation = 0 })
+							local tween5 = TweenService:Create(savitarScale, tweenInfo3, { Scale = 1 })
+							table.insert(tbl9.tweens, tween4)
+							table.insert(tbl9.tweens, tween5)
+							tween4:Play()
+							tween5:Play()
+						end)
+
+						table.insert(tbl9.conns, connection2)
+						tween3:Play()
+					end)
+
+					table.insert(tbl9.conns, connection)
+					tween:Play()
+					tween2:Play()
+				elseif n16 == 3 then
+					local n18 = n17 * (1.6 + math.random() * 1.8)
+					local n19 = 1.11 + math.random() * 0.04
+					local n20 = 0.24 + math.random() * 0.04
+					local tweenInfo = TweenInfo.new(0.04, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+					local tweenInfo2 = TweenInfo.new(n20, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+					local tween = TweenService:Create(v27, tweenInfo, { Rotation = n18 })
+					local tween2 = TweenService:Create(savitarScale, tweenInfo, { Scale = n19 })
+					table.insert(tbl9.tweens, tween)
+					table.insert(tbl9.tweens, tween2)
+					local connection = nil
+
+					connection = tween2.Completed:Connect(function()
+						if connection then
+							connection:Disconnect()
+						end
+
+						if not (v27.Parent and savitarScale.Parent) then
+							return
+						end
+						local tween3 = TweenService:Create(v27, tweenInfo2, { Rotation = 0 })
+						local tween4 = TweenService:Create(savitarScale, tweenInfo2, { Scale = 1 })
+						table.insert(tbl9.tweens, tween3)
+						table.insert(tbl9.tweens, tween4)
+						tween3:Play()
+						tween4:Play()
+					end)
+
+					table.insert(tbl9.conns, connection)
+					tween:Play()
+					tween2:Play()
+				else
+					local n18 = n17 * (2.8 + math.random() * 2.4)
+					local n19 = 0.94 - math.random() * 0.03
+					local n20 = 0.23 + math.random() * 0.05
+					local tweenInfo = TweenInfo.new(0.045, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+					local tweenInfo2 = TweenInfo.new(n20, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+					local tween = TweenService:Create(v27, tweenInfo, { Rotation = n18 })
+					local tween2 = TweenService:Create(savitarScale, tweenInfo, { Scale = n19 })
+					table.insert(tbl9.tweens, tween)
+					table.insert(tbl9.tweens, tween2)
+					local connection = nil
+
+					connection = tween.Completed:Connect(function()
+						if connection then
+							connection:Disconnect()
+						end
+
+						if not (v27.Parent and savitarScale.Parent) then
+							return
+						end
+						local tween3 = TweenService:Create(v27, tweenInfo2, { Rotation = 0 })
+						local tween4 = TweenService:Create(savitarScale, tweenInfo2, { Scale = 1 })
+						table.insert(tbl9.tweens, tween3)
+						table.insert(tbl9.tweens, tween4)
+						tween3:Play()
+						tween4:Play()
+					end)
+
+					table.insert(tbl9.conns, connection)
+					tween:Play()
+					tween2:Play()
+				end
+			end
+
+			local function fn19(arg, arg2)
+				if not isAdditionalFeatureEnabled("Tab Icon Bounce") then
+					return
+				end
+
+				if not _G._initialTabLoaded then
+					return
+				end
+
+				if not arg or not arg2 or arg == arg2 then
+					return
+				end
+				local n16 = math.abs(arg2 - arg)
+				if n16 <= 1 then
+					return
+				end
+				fn17()
+				local n17 = arg2 > arg and 1 or -1
+				local n18 = n16 - 1
+				local n19 = 0
+
+				for i = arg + n17, arg2 - n17, n17 do
+					n19 += 1
+					local v27 = fn16(i)
+
+					if v27 then
+						local thread = task.delay(math.max(0, math.pow(n19 / (n18 + 1), 0.84) * 0.24 + (math.random() - 0.5) * 0.007), function()
+							fn18(v27)
+						end)
+
+						table.insert(tbl7, thread)
+					end
+				end
+			end
+
+			local function fn20(arg)
+				if arg._iconBounceTween then
+					arg._iconBounceTween:Cancel()
+					arg._iconBounceTween = nil
+				end
+
+				local v27 = fn14(arg)
+				if not v27 then
+					return
+				end
+				local savitarIconScale = v27:FindFirstChild("__SavitarIconScale__")
+
+				if savitarIconScale and savitarIconScale.Scale ~= 1 then
+					savitarIconScale.Scale = 1
+				end
+
+				if v27.Rotation ~= 0 then
+					v27.Rotation = 0
+				end
+			end
+
+			lib.PlayTabAnimation = function(arg, arg2, visible)
+				local container
+
+				if arg2 then
+					container = arg2.Container or arg2.TabContainer
+				else
+					container = arg2
+				end
+
+				if not container then
+					return
+				end
+				local zIndex = container.ZIndex or 1
+				local smoothTabSwap = isAdditionalFeatureEnabled("Smooth Tab Swap")
+				local name = arg2.Name or ""
+				local v27 = tbl5[name:gsub("<[^>]->", "")] or tbl5[name] or n14
+
+				if not (lib.Animations and lib.Animations.TabSwitch and smoothTabSwap) then
+					container.Visible = visible
+					container.Position = UDim2.fromScale(0, 0)
+					container.ZIndex = zIndex
+
+					if visible and v27 ~= n14 and _G._initialTabLoaded then
+						local v28 = n14
+						n14 = v27
+
+						if _G._playTabWhoosh then
+							_G._playTabWhoosh()
+						end
+
+						fn19(v28, v27)
+						fn15(arg2, false)
+					elseif visible then
+						n14 = v27
+						fn15(arg2, false)
+					else
+						fn20(arg2)
+					end
+
+					return
+				end
+
+				if visible then
+					if v27 == n14 and _G._initialTabLoaded then
+						container.Visible = true
+						container.Position = UDim2.fromScale(0, 0)
+						container.ZIndex = zIndex
+						fn15(arg2, true)
+						return
+					end
+
+					if _G._playTabWhoosh then
+						_G._playTabWhoosh()
+					end
+
+					local tabSwipeOffset = lib.TabSwipeOffset or 24
+					local n16 = v27 >= n14 and -tabSwipeOffset or tabSwipeOffset
+					local v28 = n14
+					n14 = v27
+
+					if v28 and v28 ~= v27 and _G._initialTabLoaded then
+						fn19(v28, v27)
+					end
+
+					fn15(arg2, false)
+					local udim2 = UDim2.fromOffset(0, n16)
+					container.ZIndex = zIndex + 1
+					container.Position = udim2
+					container.Visible = true
+
+					if arg2._currentSwipeTween then
+						arg2._currentSwipeTween:Cancel()
+						arg2._currentSwipeTween = nil
+					end
+
+					local tween = TweenService:Create(container, lib.TabTransitionInfo or TweenInfo.new(0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0, 0) })
+					arg2._currentSwipeTween = tween
+					tween:Play()
+					local connection = nil
+
+					connection = tween.Completed:Connect(function()
+						if connection then
+							connection:Disconnect()
+						end
+
+						container.ZIndex = zIndex
+						arg2._currentSwipeTween = nil
+					end)
+				else
+					fn20(arg2)
+
+					if arg2._currentSwipeTween then
+						arg2._currentSwipeTween:Cancel()
+						arg2._currentSwipeTween = nil
+					end
+
+					container.Visible = false
+					container.Position = UDim2.fromScale(0, 0)
+					container.ZIndex = zIndex
+				end
+			end
+
+			_G.SmoothMenuDrag = false
+
+			lib.MakeDraggable = function(arg, arg2, arg3, arg4, arg5)
+				local UserInputService = game:GetService("UserInputService")
+				local TweenService2 = game:GetService("TweenService")
+				local position = nil
+				local position2 = nil
+				local flag10 = false
+				local connection = nil
+				local tween = nil
+
+				local connection2 = arg3.InputBegan:Connect(function(input)
+					local flag11 = not ((input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) and input.UserInputState == Enum.UserInputState.Begin)
+					local cantDragForced
+
+					if flag11 then
+						cantDragForced = flag11
+					else
+						local v27 = arg5
+
+						if arg5 then
+							cantDragForced = lib.CantDragForced
+						else
+							cantDragForced = v27
+						end
+					end
+
+					if cantDragForced then
+						return
+					end
+					position = input.Position
+					position2 = arg2.Position
+					flag10 = true
+
+					connection = input.Changed:Connect(function()
+						if input.UserInputState ~= Enum.UserInputState.End then
+							return
+						end
+						flag10 = false
+
+						if connection and connection.Connected then
+							connection:Disconnect()
+							connection = nil
+						end
+					end)
+				end)
+
+				local connection3 = UserInputService.InputChanged:Connect(function(input)
+					local cantDragForced = not arg4 and not lib.Toggled or arg5 and lib.CantDragForced
+
+					if not cantDragForced then
+						cantDragForced = not (lib.ScreenGui and lib.ScreenGui.Parent)
+					end
+
+					if cantDragForced then
+						flag10 = false
+
+						if connection and connection.Connected then
+							connection:Disconnect()
+							connection = nil
+						end
+
+						return
+					end
+
+					local flag11 = input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch
+					local v27 = flag10
+
+					if not flag10 then
+						flag11 = v27
+					end
+
+					if flag11 then
+						local n16 = input.Position - position
+						local udim2 = UDim2.new(position2.X.Scale, position2.X.Offset + n16.X, position2.Y.Scale, position2.Y.Offset + n16.Y)
+
+						if _G.SmoothMenuDrag then
+							if tween then
+								tween:Cancel()
+							end
+
+							tween = TweenService2:Create(arg2, TweenInfo.new(0.16, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { Position = udim2 })
+							tween:Play()
+						else
+							arg2.Position = udim2
+						end
+					end
+				end)
+
+				if lib.GiveSignal then
+					lib:GiveSignal(connection3)
+					lib:GiveSignal(connection2)
+				end
+
+				arg2.Destroying:Once(function()
+					if connection3 and connection3.Connected then
+						connection3:Disconnect()
+					end
+
+					if connection2 and connection2.Connected then
+						connection2:Disconnect()
+					end
+
+					if connection and connection.Connected then
+						connection:Disconnect()
+					end
+
+					if tween then
+						tween:Cancel()
+						tween = nil
+					end
+				end)
+			end
+
+			local lib2 = loadstring(game:HttpGet("https://raw.githubusercontent.com/deividcomsono/Obsidian/main/addons/SaveManager.lua"))()
+			local v27 = cloneref
+
+			if v27 then
+				local v28 = clonefunction
+
+				if v28 then
+					local v29 = v27(game:GetService("HttpService"))
+					local v30 = isfolder
+					local v31 = isfile
+					local v32 = listfiles
+
+					if true then -- FIX: was `typeof(v28) ~= "function"` (always false -> killed the whole script)
+						local tbl9 = {
+							"FontColor",
+							"MainColor",
+							"AccentColor",
+							"BackgroundColor",
+							"OutlineColor",
+						}
+
+						local obsidianThemeManager
+
+						obsidianThemeManager = {
+							Folder = "ObsidianLibSettings",
+							Library = nil,
+							AppliedToTab = false,
+							BuiltInThemes = {
+								Default = {
+									1,
+									{
+										FontColor = "ffffff",
+										MainColor = "262729",
+										AccentColor = "ffffff",
+										BackgroundColor = "19191c",
+										OutlineColor = "373a3d",
+									},
+								},
+								BBot = {
+									2,
+									{
+										FontColor = "ffffff",
+										MainColor = "1e1e1e",
+										AccentColor = "7e48a3",
+										BackgroundColor = "232323",
+										OutlineColor = "141414",
+									},
+								},
+								Fatality = {
+									3,
+									{
+										FontColor = "ffffff",
+										MainColor = "1e1842",
+										AccentColor = "c50754",
+										BackgroundColor = "191335",
+										OutlineColor = "3c355d",
+									},
+								},
+								Jester = {
+									4,
+									{
+										FontColor = "ffffff",
+										MainColor = "242424",
+										AccentColor = "db4467",
+										BackgroundColor = "1c1c1c",
+										OutlineColor = "373737",
+									},
+								},
+								Mint = {
+									5,
+									{
+										FontColor = "ffffff",
+										MainColor = "242424",
+										AccentColor = "3db488",
+										BackgroundColor = "1c1c1c",
+										OutlineColor = "373737",
+									},
+								},
+								["Tokyo Night"] = {
+									6,
+									{
+										FontColor = "ffffff",
+										MainColor = "191925",
+										AccentColor = "6759b3",
+										BackgroundColor = "16161f",
+										OutlineColor = "323232",
+									},
+								},
+								Ubuntu = {
+									7,
+									{
+										FontColor = "ffffff",
+										MainColor = "3e3e3e",
+										AccentColor = "e2581e",
+										BackgroundColor = "323232",
+										OutlineColor = "191919",
+									},
+								},
+								Quartz = {
+									8,
+									{
+										FontColor = "ffffff",
+										MainColor = "232330",
+										AccentColor = "426e87",
+										BackgroundColor = "1d1b26",
+										OutlineColor = "27232f",
+									},
+								},
+								Nord = {
+									9,
+									{
+										FontColor = "eceff4",
+										MainColor = "3b4252",
+										AccentColor = "88c0d0",
+										BackgroundColor = "2e3440",
+										OutlineColor = "4c566a",
+									},
+								},
+								Dracula = {
+									10,
+									{
+										FontColor = "f8f8f2",
+										MainColor = "44475a",
+										AccentColor = "ff79c6",
+										BackgroundColor = "282a36",
+										OutlineColor = "6272a4",
+									},
+								},
+								Monokai = {
+									11,
+									{
+										FontColor = "f8f8f2",
+										MainColor = "272822",
+										AccentColor = "f92672",
+										BackgroundColor = "1e1f1c",
+										OutlineColor = "49483e",
+									},
+								},
+								Gruvbox = {
+									12,
+									{
+										FontColor = "ebdbb2",
+										MainColor = "3c3836",
+										AccentColor = "fb4934",
+										BackgroundColor = "282828",
+										OutlineColor = "504945",
+									},
+								},
+								Solarized = {
+									13,
+									{
+										FontColor = "839496",
+										MainColor = "073642",
+										AccentColor = "cb4b16",
+										BackgroundColor = "002b36",
+										OutlineColor = "586e75",
+									},
+								},
+								Catppuccin = {
+									14,
+									{
+										FontColor = "d9e0ee",
+										MainColor = "302d41",
+										AccentColor = "f5c2e7",
+										BackgroundColor = "1e1e2e",
+										OutlineColor = "575268",
+									},
+								},
+								["One Dark"] = {
+									15,
+									{
+										FontColor = "abb2bf",
+										MainColor = "282c34",
+										AccentColor = "c678dd",
+										BackgroundColor = "21252b",
+										OutlineColor = "5c6370",
+									},
+								},
+								Cyberpunk = {
+									16,
+									{
+										FontColor = "f9f9f9",
+										MainColor = "262335",
+										AccentColor = "00ff9f",
+										BackgroundColor = "1a1a2e",
+										OutlineColor = "413c5e",
+									},
+								},
+								["Oceanic Next"] = {
+									17,
+									{
+										FontColor = "d8dee9",
+										MainColor = "1b2b34",
+										AccentColor = "6699cc",
+										BackgroundColor = "16232a",
+										OutlineColor = "343d46",
+									},
+								},
+								Material = {
+									18,
+									{
+										FontColor = "eeffff",
+										MainColor = "212121",
+										AccentColor = "82aaff",
+										BackgroundColor = "151515",
+										OutlineColor = "424242",
+									},
+								},
+								Synthwave = {
+									19,
+									{
+										FontColor = "fce4ec",
+										MainColor = "2b1b3d",
+										AccentColor = "ff007f",
+										BackgroundColor = "1a0f28",
+										OutlineColor = "5c2579",
+									},
+								},
+								Emerald = {
+									20,
+									{
+										FontColor = "e8f5e9",
+										MainColor = "1b382b",
+										AccentColor = "2ecc71",
+										BackgroundColor = "12241c",
+										OutlineColor = "27ae60",
+									},
+								},
+								["Rose Pine"] = {
+									21,
+									{
+										FontColor = "e0def4",
+										MainColor = "26233a",
+										AccentColor = "ebbcba",
+										BackgroundColor = "191724",
+										OutlineColor = "555169",
+									},
+								},
+								Sunset = {
+									22,
+									{
+										FontColor = "fff3e0",
+										MainColor = "3e2723",
+										AccentColor = "ff6e40",
+										BackgroundColor = "261613",
+										OutlineColor = "bf360c",
+									},
+								},
+								Midnight = {
+									23,
+									{
+										FontColor = "e0e6ed",
+										MainColor = "121824",
+										AccentColor = "3b82f6",
+										BackgroundColor = "0b0e17",
+										OutlineColor = "1e293b",
+									},
+								},
+								["Blood Moon"] = {
+									24,
+									{
+										FontColor = "fee2e2",
+										MainColor = "2e1015",
+										AccentColor = "ef4444",
+										BackgroundColor = "1f0b0e",
+										OutlineColor = "991b1b",
+									},
+								},
+								Matrix = {
+									25,
+									{
+										FontColor = "e6fffa",
+										MainColor = "0d2818",
+										AccentColor = "00ff66",
+										BackgroundColor = "05140b",
+										OutlineColor = "165b33",
+									},
+								},
+								Sapphire = {
+									26,
+									{
+										FontColor = "e0f2fe",
+										MainColor = "0f2a4a",
+										AccentColor = "38bdf8",
+										BackgroundColor = "0a192f",
+										OutlineColor = "1e40af",
+									},
+								},
+								Coffee = {
+									27,
+									{
+										FontColor = "f5e6d3",
+										MainColor = "3c2a21",
+										AccentColor = "d5bdaf",
+										BackgroundColor = "1a120b",
+										OutlineColor = "634832",
+									},
+								},
+								Lavender = {
+									28,
+									{
+										FontColor = "f3e8ff",
+										MainColor = "2e2152",
+										AccentColor = "c084fc",
+										BackgroundColor = "1c1436",
+										OutlineColor = "7e22ce",
+									},
+								},
+								Crimson = {
+									29,
+									{
+										FontColor = "ffffff",
+										MainColor = "3b0a11",
+										AccentColor = "dc2626",
+										BackgroundColor = "21050a",
+										OutlineColor = "881337",
+									},
+								},
+								Gold = {
+									30,
+									{
+										FontColor = "fffbeb",
+										MainColor = "382d12",
+										AccentColor = "f59e0b",
+										BackgroundColor = "241d0b",
+										OutlineColor = "78350f",
+									},
+								},
+							},
+							SetLibrary = function(arg, library)
+								arg.Library = library
+							end,
+							GetPaths = function(arg)
+								local tbl10 = {}
+								local parts = arg.Folder:split("/")
+
+								for i = 1, #parts do
+									tbl10[#tbl10 + 1] = table.concat(parts, "/", 1, i)
+								end
+
+								tbl10[#tbl10 + 1] = arg.Folder .. "/themes"
+								return tbl10
+							end,
+							BuildFolderTree = function(arg)
+								for _, v33 in ipairs(arg:GetPaths()) do
+									if not v30(v33) then
+										makefolder(v33)
+									end
+								end
+							end,
+							CheckFolderTree = function(arg)
+								if v30(arg.Folder) then
+									return
+								end
+								arg:BuildFolderTree()
+								task.wait(0.1)
+							end,
+							SetFolder = function(arg, folder2)
+								arg.Folder = folder2
+								arg:BuildFolderTree()
+							end,
+							ApplyTheme = function(arg, arg2)
+								local customTheme = arg:GetCustomTheme(arg2)
+								local v33 = customTheme or arg.BuiltInThemes[arg2]
+								if not v33 then
+									return
+								end
+								local v34 = v33[2]
+								local v35 = pairs
+								v34 = customTheme or v34
+
+								for k, v36 in v35(v34) do
+									if k ~= "VideoLink" then
+										if k == "FontFace" then
+											arg.Library:SetFont(Enum.Font[v36])
+
+											if arg.Library.Options[k] then
+												arg.Library.Options[k]:SetValue(v36)
+											end
+										else
+											arg.Library.Scheme[k] = Color3.fromHex(v36)
+
+											if arg.Library.Options[k] then
+												arg.Library.Options[k]:SetValueRGB(Color3.fromHex(v36))
+											end
+										end
+									end
+								end
+
+								arg:ThemeUpdate()
+							end,
+							ThemeUpdate = function(arg)
+								for _, v33 in tbl9, nil, nil do
+									if arg.Library.Options and arg.Library.Options[v33] then
+										arg.Library.Scheme[v33] = arg.Library.Options[v33].Value
+									end
+								end
+
+								arg.Library:UpdateColorsUsingRegistry()
+							end,
+							GetCustomTheme = function(arg, arg2)
+								local str2 = arg.Folder .. "/themes/" .. arg2 .. ".json"
+								if not v31(str2) then
+									return nil
+								end
+								local ok, result = pcall(v29.JSONDecode, v29, readfile(str2))
+								return ok and result or nil
+							end,
+							LoadDefault = function(arg)
+								local str2 = v31(arg.Folder .. "/themes/default.txt") and readfile(arg.Folder .. "/themes/default.txt")
+
+								if str2 then
+									if not arg.BuiltInThemes[str2] then
+										local str3 = "Default"
+
+										if not arg:GetCustomTheme(str2) then
+											str2 = str3
+										end
+									end
+								else
+									str2 = "Default"
+
+									if arg.BuiltInThemes[arg.DefaultTheme] then
+										str2 = arg.DefaultTheme
+									end
+								end
+
+								arg:ApplyTheme(str2)
+
+								if arg.Library.Options and arg.Library.Options.ThemeManager_ThemeList then
+									arg.Library.Options.ThemeManager_ThemeList:SetValue(str2)
+								end
+							end,
+							SaveDefault = function(arg, arg2)
+								writefile(arg.Folder .. "/themes/default.txt", arg2)
+							end,
+							SetDefaultTheme = function(arg, arg2)
+								assert(arg.Library, "Must set ThemeManager.Library first!")
+								assert(not arg.AppliedToTab, "Cannot set default theme after applying ThemeManager to a tab!")
+								local tbl10 = {}
+								local scheme = {}
+
+								for _, v33 in tbl9, nil, nil do
+									if typeof(arg2[v33]) == "Color3" then
+										tbl10[v33] = "#" .. arg2[v33]:ToHex()
+										scheme[v33] = arg2[v33]
+									elseif typeof(arg2[v33]) == "string" then
+										tbl10[v33] = arg2[v33]:sub(1, 1) == "#" and arg2[v33] or "#" .. arg2[v33]
+										scheme[v33] = Color3.fromHex(arg2[v33])
+									else
+										tbl10[v33] = obsidianThemeManager.BuiltInThemes.Default[2][v33]
+										scheme[v33] = Color3.fromHex(obsidianThemeManager.BuiltInThemes.Default[2][v33])
+									end
+								end
+
+								if typeof(arg2.FontFace) == "EnumItem" then
+									tbl10.FontFace = arg2.FontFace.Name
+									scheme.Font = Font.fromEnum(arg2.FontFace)
+								elseif typeof(arg2.FontFace) == "string" then
+									tbl10.FontFace = arg2.FontFace
+									scheme.Font = Font.fromEnum(Enum.Font[arg2.FontFace])
+								else
+									tbl10.FontFace = "Code"
+									scheme.Font = Font.fromEnum(Enum.Font.Code)
+								end
+
+								for _, v33 in { "RedColor", "DarkColor", "WhiteColor" }, nil, nil do
+									scheme[v33] = arg.Library.Scheme[v33]
+								end
+
+								arg.Library.Scheme = scheme
+								arg.BuiltInThemes.Default = { 1, tbl10 }
+								arg.Library:UpdateColorsUsingRegistry()
+							end,
+							SaveCustomTheme = function(arg, arg2)
+								if arg2:gsub(" ", "") == "" then
+									arg.Library:Notify("Invalid file name for theme (empty)", 3)
+									return
+								end
+								local tbl10 = {}
+
+								for _, v33 in tbl9, nil, nil do
+									tbl10[v33] = arg.Library.Options[v33].Value:ToHex()
+								end
+
+								tbl10.FontFace = arg.Library.Options.FontFace.Value
+								writefile(arg.Folder .. "/themes/" .. arg2 .. ".json", v29:JSONEncode(tbl10))
+							end,
+							Delete = function(arg, arg2)
+								if not arg2 then
+									return false, "no config file is selected"
+								end
+								local str2 = arg.Folder .. "/themes/" .. arg2 .. ".json"
+								if not v31(str2) then
+									return false, "invalid file"
+								end
+								local ok = pcall(delfile, str2)
+								return ok or false, not ok and "delete file error" or nil
+							end,
+							ReloadCustomThemes = function(arg)
+								local v33 = v32(arg.Folder .. "/themes")
+								local tbl10 = {}
+
+								for i = 1, #v33 do
+									local v34 = v33[i]
+
+									if v34:sub(-5) == ".json" then
+										local pos = v34:find(".json", 1, true)
+										local str2 = v34:sub(pos, pos)
+										local v35 = pos
+
+										while str2 ~= "/" and str2 ~= "\\" and str2 ~= "" do
+											v35 -= 1
+											str2 = v34:sub(v35, v35)
+										end
+
+										if str2 == "/" or str2 == "\\" then
+											table.insert(tbl10, v34:sub(v35 + 1, pos - 1))
+										end
+									end
+								end
+
+								return tbl10
+							end,
+							CreateThemeManager = function(arg, arg2)
+								arg2:AddLabel("Background color"):AddColorPicker("BackgroundColor", { Default = arg.Library.Scheme.BackgroundColor })
+								arg2:AddLabel("Main color"):AddColorPicker("MainColor", { Default = arg.Library.Scheme.MainColor })
+								arg2:AddLabel("Accent color"):AddColorPicker("AccentColor", { Default = arg.Library.Scheme.AccentColor })
+								arg2:AddLabel("Outline color"):AddColorPicker("OutlineColor", { Default = arg.Library.Scheme.OutlineColor })
+								arg2:AddLabel("Font color"):AddColorPicker("FontColor", { Default = arg.Library.Scheme.FontColor })
+
+								arg2:AddDropdown("FontFace", {
+									Text = "Font Face",
+									Default = "Gotham",
+									Values = {
+										"Arial",
+										"ArialBold",
+										"BuilderSans",
+										"Code",
+										"Cartoon",
+										"Creepster",
+										"AmaticSC",
+										"Antique",
+										"Bangers",
+										"DenkOne",
+										"Fantasy",
+										"Fondamento",
+										"FredokaOne",
+										"Gotham",
+										"GothamBold",
+										"GrenzeGotisch",
+										"Highway",
+										"Jura",
+										"Kalam",
+										"LuckiestGuy",
+										"Merriweather",
+										"Nunito",
+										"Oswald",
+										"PatrickHand",
+										"PermanentMarker",
+										"Roboto",
+										"RobotoMono",
+										"Sarpanch",
+										"SciFi",
+										"SourceSans",
+										"SourceSansBold",
+										"SpecialElite",
+										"TitilliumWeb",
+										"Ubuntu",
+									},
+									ValueImages = {
+										Arial = "type",
+										ArialBold = "bold",
+										BuilderSans = "blocks",
+										Cartoon = "tv",
+										Code = "code",
+										Creepster = "skull",
+										AmaticSC = "pen-line",
+										Antique = "scroll",
+										Bangers = "zap",
+										DenkOne = "minus",
+										Fantasy = "sparkles",
+										Fondamento = "feather",
+										FredokaOne = "smile",
+										Gotham = "star",
+										GothamBold = "star-half",
+										GrenzeGotisch = "gothic-tower",
+										Highway = "signpost",
+										Jura = "triangle",
+										Kalam = "pencil",
+										LuckiestGuy = "party-popper",
+										Merriweather = "book-open",
+										Nunito = "circle",
+										Oswald = "heading",
+										PatrickHand = "signature",
+										PermanentMarker = "highlighter",
+										Roboto = "bot",
+										RobotoMono = "terminal",
+										Sarpanch = "mountain",
+										SciFi = "orbit",
+										SourceSans = "sun",
+										SourceSansBold = "sun-medium",
+										SpecialElite = "printer",
+										TitilliumWeb = "globe",
+										Ubuntu = "monitor",
+									},
+								})
+
+								local tbl10 = {}
+
+								for k in pairs(arg.BuiltInThemes) do
+									table.insert(tbl10, k)
+								end
+
+								table.sort(tbl10, function(arg3, arg4)
+									return arg.BuiltInThemes[arg3][1] < arg.BuiltInThemes[arg4][1]
+								end)
+
+								arg2:AddDivider()
+
+								arg2:AddDropdown("ThemeManager_ThemeList", {
+									Text = "Theme list",
+									Values = tbl10,
+									Default = 1,
+									ValueImages = {
+										Default = "palette",
+										BBot = "bot",
+										Fatality = "skull",
+										Jester = "party-popper",
+										Mint = "leaf",
+										["Tokyo Night"] = "moon-star",
+										Ubuntu = "monitor",
+										Quartz = "gem",
+										Nord = "snowflake",
+										Dracula = "ghost",
+										Monokai = "alarm-smoke",
+										Gruvbox = "box",
+										Solarized = "sun",
+										Catppuccin = "cat",
+										["One Dark"] = "sun-medium",
+										Cyberpunk = "zap",
+										["Oceanic Next"] = "ship",
+										Material = "layers",
+										Synthwave = "music-3",
+										Emerald = "gem",
+										["Rose Pine"] = "flower-2",
+										Sunset = "sunset",
+										Midnight = "moon",
+										["Blood Moon"] = "circle-dot",
+										Matrix = "terminal",
+										Sapphire = "sparkles",
+										Coffee = "coffee",
+										Lavender = "sparkle",
+										Crimson = "flame",
+										Gold = "crown",
+									},
+								})
+
+								arg2:AddButton("Set as default", function()
+									arg:SaveDefault(arg.Library.Options.ThemeManager_ThemeList.Value)
+									arg.Library:Notify(string.format("Set default theme to %q", arg.Library.Options.ThemeManager_ThemeList.Value))
+								end)
+
+								arg.Library.Options.ThemeManager_ThemeList:OnChanged(function()
+									arg:ApplyTheme(arg.Library.Options.ThemeManager_ThemeList.Value)
+								end)
+
+								arg2:AddDivider()
+								arg2:AddInput("ThemeManager_CustomThemeName", { Text = "Custom theme name" })
+
+								arg2:AddButton("Create theme", function()
+									local value = arg.Library.Options.ThemeManager_CustomThemeName.Value
+									if value:gsub(" ", "") == "" then
+										arg.Library:Notify("Invalid theme name (empty)", 2)
+										return
+									end
+									arg:SaveCustomTheme(value)
+									arg.Library:Notify(string.format("Created theme %q", value))
+									arg.Library.Options.ThemeManager_CustomThemeList:SetValues(arg:ReloadCustomThemes())
+									arg.Library.Options.ThemeManager_CustomThemeList:SetValue(nil)
+								end)
+
+								arg2:AddDivider()
+								arg2:AddDropdown("ThemeManager_CustomThemeList", { Text = "Custom themes", Values = arg:ReloadCustomThemes(), AllowNull = true, Default = 1 })
+
+								arg2:AddButton("Load theme", function()
+									local value = arg.Library.Options.ThemeManager_CustomThemeList.Value
+									arg:ApplyTheme(value)
+									arg.Library:Notify(string.format("Loaded theme %q", value))
+								end)
+
+								arg2:AddButton("Overwrite theme", function()
+									arg:SaveCustomTheme(arg.Library.Options.ThemeManager_CustomThemeList.Value)
+									arg.Library:Notify(string.format("Overwrote config %q", arg.Library.Options.ThemeManager_CustomThemeList.Value))
+								end)
+
+								arg2:AddButton("Delete theme", function()
+									local value = arg.Library.Options.ThemeManager_CustomThemeList.Value
+									local v33, v34 = arg:Delete(value)
+									if not v33 then
+										arg.Library:Notify("Failed to delete theme: " .. (v34 or ""))
+										return
+									end
+									arg.Library:Notify(string.format("Deleted theme %q", value))
+									arg.Library.Options.ThemeManager_CustomThemeList:SetValues(arg:ReloadCustomThemes())
+									arg.Library.Options.ThemeManager_CustomThemeList:SetValue(nil)
+								end)
+
+								arg2:AddButton("Refresh list", function()
+									arg.Library.Options.ThemeManager_CustomThemeList:SetValues(arg:ReloadCustomThemes())
+									arg.Library.Options.ThemeManager_CustomThemeList:SetValue(nil)
+								end)
+
+								arg2:AddButton("Set as default", function()
+									local value = arg.Library.Options.ThemeManager_CustomThemeList.Value
+
+									if value and value ~= "" then
+										arg:SaveDefault(value)
+										arg.Library:Notify(string.format("Set default theme to %q", value))
+									end
+								end)
+
+								arg2:AddButton("Reset default", function()
+									if not pcall(delfile, 
+... (Còn 4 MB)
