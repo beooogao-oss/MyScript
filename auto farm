@@ -1,0 +1,45 @@
+-- EVade Noel Auto Farm
+-- Mobile Delta
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local Player = Players.LocalPlayer
+local Enabled = false
+
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "NoelAutoFarm"
+GUI.ResetOnSpawn = false
+GUI.Parent = game:GetService("CoreGui")
+
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 200, 0, 110)
+Frame.Position = UDim2.new(0.5, -100, 0.5, -55)
+Frame.BackgroundColor3 = Color3.fromRGB(20, 30, 40)
+Frame.Parent = GUI
+
+local Button = Instance.new("TextButton")
+Button.Size = UDim2.new(0, 170, 0, 45)
+Button.Position = UDim2.new(0, 15, 0, 15)
+Button.Text = "AUTO FARM: OFF"
+Button.TextScaled = true
+Button.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
+Button.Parent = Frame
+
+Button.MouseButton1Click:Connect(function()
+    Enabled = not Enabled
+    Button.Text = Enabled and "AUTO FARM: ON" or "AUTO FARM: OFF"
+    Button.BackgroundColor3 = Enabled
+        and Color3.fromRGB(30, 180, 70)
+        or Color3.fromRGB(180, 40, 40)
+end)
+
+local Close = Instance.new("TextButton")
+Close.Size = UDim2.new(0, 170, 0, 30)
+Close.Position = UDim2.new(0, 15, 0, 70)
+Close.Text = "CLOSE"
+Close.Parent = Frame
+
+Close.MouseButton1Click:Connect(function()
+    GUI:Destroy()
+end)
