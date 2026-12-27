@@ -1,45 +1,58 @@
--- EVade Noel Auto Farm
+-- EVADE NOEL AUTO FARM
 -- Mobile Delta
 
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-
 local Player = Players.LocalPlayer
 local Enabled = false
+local AFK = false
 
 local GUI = Instance.new("ScreenGui")
-GUI.Name = "NoelAutoFarm"
+GUI.Name = "NoelFarm"
 GUI.ResetOnSpawn = false
 GUI.Parent = game:GetService("CoreGui")
 
 local Frame = Instance.new("Frame")
-Frame.Size = UDim2.new(0, 200, 0, 110)
-Frame.Position = UDim2.new(0.5, -100, 0.5, -55)
-Frame.BackgroundColor3 = Color3.fromRGB(20, 30, 40)
+Frame.Size = UDim2.fromOffset(220, 250)
+Frame.Position = UDim2.new(0.5, -110, 0.5, -125)
+Frame.BackgroundColor3 = Color3.fromRGB(20, 25, 35)
+Frame.Active = true
+Frame.Draggable = true
 Frame.Parent = GUI
 
-local Button = Instance.new("TextButton")
-Button.Size = UDim2.new(0, 170, 0, 45)
-Button.Position = UDim2.new(0, 15, 0, 15)
-Button.Text = "AUTO FARM: OFF"
-Button.TextScaled = true
-Button.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
-Button.Parent = Frame
+local function Button(name, y, callback)
+    local B = Instance.new("TextButton")
+    B.Size = UDim2.new(1, -20, 0, 38)
+    B.Position = UDim2.fromOffset(10, y)
+    B.Text = name
+    B.TextScaled = true
+    B.BackgroundColor3 = Color3.fromRGB(45, 55, 70)
+    B.TextColor3 = Color3.new(1,1,1)
+    B.Parent = Frame
+    B.MouseButton1Click:Connect(callback)
+    return B
+end
 
-Button.MouseButton1Click:Connect(function()
+local Farm = Button("AUTO FARM: OFF", 10, function()
     Enabled = not Enabled
-    Button.Text = Enabled and "AUTO FARM: ON" or "AUTO FARM: OFF"
-    Button.BackgroundColor3 = Enabled
-        and Color3.fromRGB(30, 180, 70)
-        or Color3.fromRGB(180, 40, 40)
+    Farm.Text = Enabled and "AUTO FARM: ON" or "AUTO FARM: OFF"
 end)
 
-local Close = Instance.new("TextButton")
-Close.Size = UDim2.new(0, 170, 0, 30)
-Close.Position = UDim2.new(0, 15, 0, 70)
-Close.Text = "CLOSE"
-Close.Parent = Frame
+local Afk = Button("AFK: OFF", 55, function()
+    AFK = not AFK
+    Afk.Text = AFK and "AFK: ON" or "AFK: OFF"
+end)
 
-Close.MouseButton1Click:Connect(function()
+Button("TELEPORT STAR", 100, function()
+    warn("Can chua toa do ngoi sao Noel")
+end)
+
+Button("STOP", 145, function()
+    Enabled = false
+    AFK = false
+    Farm.Text = "AUTO FARM: OFF"
+    Afk.Text = "AFK: OFF"
+end)
+
+Button("CLOSE", 190, function()
     GUI:Destroy()
 end)
